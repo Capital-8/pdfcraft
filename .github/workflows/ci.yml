@@ -1,6 +1,6 @@
 name: CI
 
-# Throwaway trial for IC-82 (variant: base); run by hand with workflow_dispatch. Windows only, cold, no cache writes.
+# Throwaway trial for IC-82 (variant: ovlall); run by hand with workflow_dispatch. Windows only, cold, no cache writes.
 on:
   workflow_dispatch:
 
@@ -18,26 +18,18 @@ jobs:
         PDFCRAFT_REQUIRE_WINRES=1
         CARGO_PROFILE_DEV_DEBUG=0
         CARGO_PROFILE_TEST_DEBUG=0
+        CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=rust-lld.exe
       timeout-minutes: 150
-      artifact-name: timings
-      artifact-path: target/cargo-timings/cargo-timing.html
       command: |
         rc=0
         t0=$(date +%s)
-        cargo test --workspace --no-run --locked --timings
+        cargo nextest run --workspace --lib --bins --tests --no-run --locked --exclude pdfcraft-web --exclude pdfcraft-ocr-worker --exclude pdfcraft-a11y --exclude pdfcraft-annot --exclude pdfcraft-audit --exclude pdfcraft-compare --exclude pdfcraft-content --exclude pdfcraft-cos --exclude pdfcraft-crypt --exclude pdfcraft-edit --exclude pdfcraft-export --exclude pdfcraft-filters --exclude pdfcraft-fonts --exclude pdfcraft-forms --exclude pdfcraft-geom --exclude pdfcraft-measure --exclude pdfcraft-model --exclude pdfcraft-oracle --exclude pdfcraft-organize --exclude pdfcraft-prc-render --exclude pdfcraft-preflight --exclude pdfcraft-redact --exclude pdfcraft-testkit --exclude pdfcraft-xfa --exclude pdfcraft-xfdf --exclude xtask
         t1=$(date +%s)
-        echo "::notice title=TRIAL base build seconds::$((t1 - t0))"
-        cargo test --workspace --locked || rc=$?
+        echo "::notice title=TRIAL ovlall build seconds::$((t1 - t0))"
+        cargo nextest run --workspace --lib --bins --tests --no-fail-fast --locked --exclude pdfcraft-web --exclude pdfcraft-ocr-worker --exclude pdfcraft-a11y --exclude pdfcraft-annot --exclude pdfcraft-audit --exclude pdfcraft-compare --exclude pdfcraft-content --exclude pdfcraft-cos --exclude pdfcraft-crypt --exclude pdfcraft-edit --exclude pdfcraft-export --exclude pdfcraft-filters --exclude pdfcraft-fonts --exclude pdfcraft-forms --exclude pdfcraft-geom --exclude pdfcraft-measure --exclude pdfcraft-model --exclude pdfcraft-oracle --exclude pdfcraft-organize --exclude pdfcraft-prc-render --exclude pdfcraft-preflight --exclude pdfcraft-redact --exclude pdfcraft-testkit --exclude pdfcraft-xfa --exclude pdfcraft-xfdf --exclude xtask || rc=$?
+        cargo test --workspace --doc --locked --exclude pdfcraft-web --exclude pdfcraft-ocr-worker --exclude pdfcraft-a11y --exclude pdfcraft-annot --exclude pdfcraft-audit --exclude pdfcraft-compare --exclude pdfcraft-content --exclude pdfcraft-cos --exclude pdfcraft-crypt --exclude pdfcraft-edit --exclude pdfcraft-export --exclude pdfcraft-filters --exclude pdfcraft-fonts --exclude pdfcraft-forms --exclude pdfcraft-geom --exclude pdfcraft-measure --exclude pdfcraft-model --exclude pdfcraft-oracle --exclude pdfcraft-organize --exclude pdfcraft-prc-render --exclude pdfcraft-preflight --exclude pdfcraft-redact --exclude pdfcraft-testkit --exclude pdfcraft-xfa --exclude pdfcraft-xfdf --exclude xtask || rc=$?
         t2=$(date +%s)
-        echo "::notice title=TRIAL base test seconds::$((t2 - t1)), exit code $rc"
+        echo "::notice title=TRIAL ovlall test seconds::$((t2 - t1)), exit code $rc"
 
-        # What a restored dependency cache leaves to build: registry and git crates stay built, the
-        # workspace crates and path dependencies (which rust-cache does not keep) are cleaned.
-        names=$(cargo metadata --locked --format-version 1 | python -c "import json,sys; print(' '.join('-p ' + p['name'] for p in json.load(sys.stdin)['packages'] if p['source'] is None))")
-        cargo clean $names
-        t3=$(date +%s)
-        cargo test --workspace --no-run --locked
-        t4=$(date +%s)
-        echo "::notice title=TRIAL base warm-equivalent build seconds::$((t4 - t3))"
         exit 0
 
